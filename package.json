@@ -1,0 +1,1 @@
+{"description":"Sunset Harbor GP — pseudo-3D kart racer on a tropical harbour pier. 8 karts, 3 laps, 2 circuits, drift boosts, comeback items and a dock shortcut.","engines":{"node":">=22"},"name":"sunset-harbor-gp","private":true,"scripts":{"build":"node main.ts","test":"node --test"},"type":"module","version":"1.0.0"}

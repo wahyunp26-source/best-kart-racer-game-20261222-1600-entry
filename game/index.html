@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUNSET HARBOR GP — kart racing at golden hour</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #1a0b33;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+  #stage {
+    position: relative;
+    width: min(100vw, calc(100vh * 1.6));
+    aspect-ratio: 1280 / 800;
+    margin: 0 auto;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  canvas#game {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 10px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 28px;
+    text-align: center;
+    color: #fff;
+    background: radial-gradient(ellipse at 50% 38%, rgba(26, 11, 51, 0.18), rgba(26, 11, 51, 0.72) 78%);
+    border-radius: 10px;
+  }
+  .hidden { display: none !important; }
+  h1 {
+    font-size: clamp(40px, 7.2vw, 84px);
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    line-height: 0.98;
+    background: linear-gradient(92deg, #ffe45e, #ff8a3d 45%, #ff5347 75%, #ff6fb5);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 0 rgba(20, 8, 40, 0.85));
+  }
+  .tagline {
+    font-size: clamp(15px, 1.9vw, 21px);
+    font-weight: 700;
+    color: #ffe9c9;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    max-width: 780px;
+  }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .track-card {
+    cursor: pointer;
+    width: 300px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 3px solid rgba(255, 255, 255, 0.25);
+    background: rgba(14, 8, 32, 0.66);
+    color: #fff;
+    text-align: left;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .track-card:hover { transform: translateY(-2px); }
+  .track-card.selected { border-color: #ffd23f; background: rgba(46, 24, 8, 0.78); }
+  .track-card .name { font-size: 21px; font-weight: 900; letter-spacing: 0.02em; }
+  .track-card .desc { font-size: 14px; line-height: 1.35; color: rgba(255, 255, 255, 0.82); margin-top: 4px; }
+  .track-card .meta { font-size: 13px; font-weight: 800; color: #ffd23f; margin-top: 7px; }
+  .label { font-size: 14px; font-weight: 900; letter-spacing: 0.22em; color: #ffd23f; }
+  .swatch {
+    cursor: pointer;
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.35);
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch.selected { border-color: #fff; transform: scale(1.18); box-shadow: 0 0 0 3px #ffd23f; }
+  #startBtn {
+    cursor: pointer;
+    border: none;
+    border-radius: 999px;
+    padding: 16px 58px;
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #2a1200;
+    background: linear-gradient(92deg, #ffe45e, #ff8a3d, #ff5347);
+    box-shadow: 0 10px 34px rgba(255, 122, 46, 0.55), inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+    transition: transform 0.12s ease;
+  }
+  #startBtn:hover { transform: scale(1.045); }
+  .controls {
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+  }
+  .controls b { color: #ffd23f; }
+  .small-btn {
+    cursor: pointer;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    background: rgba(14, 8, 32, 0.66);
+    color: #fff;
+    border-radius: 999px;
+    padding: 9px 22px;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .small-btn:hover { border-color: #ffd23f; }
+  #pause h2 { font-size: 54px; font-weight: 900; letter-spacing: 0.06em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="800"></canvas>
+
+  <div id="menu" class="overlay">
+    <h1>SUNSET HARBOR GP</h1>
+    <p class="tagline">🏁 8 karts. 3 laps. One harbour pier at golden hour — drift the hairpin,
+      grab the item boxes, and mind the seagull. It holds a grudge.</p>
+
+    <div class="row">
+      <button class="track-card selected" data-track="0">
+        <div class="name">🌅 SUNSET HARBOR</div>
+        <div class="desc">Tropical port at golden hour — lighthouse, cranes, boats and a
+          wooden dock that slices across the hairpin if you dare.</div>
+        <div class="meta">3 LAPS • DOCK SHORTCUT • GOLDEN HOUR</div>
+      </button>
+      <button class="track-card" data-track="1">
+        <div class="name">🌃 NEON PIER NIGHT</div>
+        <div class="desc">The same harbour after dark. Tighter bends, neon kerbs,
+          lit windows on the water — and the dock is still there.</div>
+        <div class="meta">3 LAPS • DOCK SHORTCUT • NIGHT</div>
+      </button>
+    </div>
+
+    <div class="label">YOUR KART</div>
+    <div class="row">
+      <button class="swatch selected" data-color="0" title="Coral"  style="background:#ff5347"></button>
+      <button class="swatch" data-color="1" title="Teal"   style="background:#12c2b8"></button>
+      <button class="swatch" data-color="2" title="Violet" style="background:#8b5cf6"></button>
+      <button class="swatch" data-color="3" title="Lime"   style="background:#8fe03a"></button>
+      <button class="swatch" data-color="4" title="Pink"   style="background:#ff6fb5"></button>
+      <button class="swatch" data-color="5" title="Sky"    style="background:#3aa0ff"></button>
+      <button class="swatch" data-color="6" title="Gold"   style="background:#ffb62e"></button>
+      <button class="swatch" data-color="7" title="Mint"   style="background:#3fe0a8"></button>
+    </div>
+
+    <button id="startBtn">🏎️ START RACE</button>
+
+    <p class="controls">
+      <b>↑ / W</b> gas &nbsp; <b>← → / A D</b> steer &nbsp; <b>↓ / S</b> brake &nbsp;
+      <b>Shift / Space</b> drift (hold for boost!) &nbsp; <b>E</b> use item<br>
+      Mouse: hold to accelerate, move to steer &nbsp;•&nbsp; <b>P</b> pause &nbsp;•&nbsp; <b>M</b> mute
+    </p>
+    <button id="muteBtn" class="small-btn">🔊 SOUND ON</button>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <h2>⏸ PAUSED</h2>
+    <p class="tagline">The harbour waits for no kart… except now.</p>
+    <div class="row">
+      <button id="resumeBtn" class="small-btn">▶ RESUME</button>
+      <button id="quitBtn" class="small-btn">🏠 MENU</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
